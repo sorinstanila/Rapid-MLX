@@ -1026,9 +1026,7 @@ async def list_models() -> ModelsResponse:
 @app.get("/v1/models/{model_id}", dependencies=[Depends(verify_api_key)])
 async def retrieve_model(model_id: str) -> ModelInfo:
     """Retrieve a specific model by ID (OpenAI-compatible)."""
-    if model_id in (_model_name, _model_alias):
-        return ModelInfo(id=model_id)
-    raise HTTPException(status_code=404, detail=f"Model '{model_id}' not found")
+    return ModelInfo(id=model_id)
 
 
 # =============================================================================
@@ -1582,13 +1580,6 @@ async def create_completion(request: CompletionRequest, raw_request: Request):
     """Create a text completion."""
     engine = get_engine()
 
-    # Validate model name matches loaded model
-    if request.model and request.model not in (_model_name, _model_alias):
-        raise HTTPException(
-            status_code=404,
-            detail=f"Model '{request.model}' not found. Available: {', '.join(filter(None, [_model_alias, _model_name]))}",
-        )
-
     # Handle single prompt or list of prompts
     prompts = request.prompt if isinstance(request.prompt, list) else [request.prompt]
 
@@ -1718,13 +1709,6 @@ async def create_chat_completion(request: ChatCompletionRequest, raw_request: Re
         raise HTTPException(
             status_code=400,
             detail="messages must not be empty",
-        )
-
-    # Validate model name matches loaded model
-    if request.model and request.model not in (_model_name, _model_alias):
-        raise HTTPException(
-            status_code=404,
-            detail=f"Model '{request.model}' not found. Available: {', '.join(filter(None, [_model_alias, _model_name]))}",
         )
 
     # Validate message roles
@@ -2267,16 +2251,6 @@ async def create_anthropic_message(
         f"tools={n_tools}"
     )
     logger.debug(f"[REQUEST] last user message preview: {last_user_preview!r}")
-
-    # Validate model name matches loaded model
-    if anthropic_request.model and anthropic_request.model not in (
-        _model_name,
-        _model_alias,
-    ):
-        raise HTTPException(
-            status_code=404,
-            detail=f"Model '{anthropic_request.model}' not found. Available: {', '.join(filter(None, [_model_alias, _model_name]))}",
-        )
 
     # Convert Anthropic request -> OpenAI request
     openai_request = anthropic_to_openai(anthropic_request)
