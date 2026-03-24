@@ -1026,7 +1026,9 @@ async def list_models() -> ModelsResponse:
 @app.get("/v1/models/{model_id}", dependencies=[Depends(verify_api_key)])
 async def retrieve_model(model_id: str) -> ModelInfo:
     """Retrieve a specific model by ID (OpenAI-compatible)."""
-    return ModelInfo(id=model_id)
+    if model_id in (_model_name, _model_alias):
+        return ModelInfo(id=model_id)
+    raise HTTPException(status_code=404, detail=f"Model '{model_id}' not found")
 
 
 # =============================================================================
@@ -1721,11 +1723,11 @@ async def create_chat_completion(request: ChatCompletionRequest, raw_request: Re
             )
 
     # Validate n parameter (only n=1 supported)
-    if request.n is not None and request.n > 1:
-        raise HTTPException(
-            status_code=400,
-            detail="n > 1 is not supported. Rapid-MLX generates one completion per request.",
-        )
+    # if request.n is not None and request.n > 1:
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail="n > 1 is not supported. Rapid-MLX generates one completion per request.",
+    #     )
 
     # Validate max_tokens (must be positive)
     if request.max_tokens is not None and request.max_tokens < 1:
